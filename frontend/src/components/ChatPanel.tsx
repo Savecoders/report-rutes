@@ -1,11 +1,15 @@
 import { Alert, AlertDescription, AlertTitle } from "@usalyt/ui/alert";
 import { Badge } from "@usalyt/ui/badge";
 import { Button } from "@usalyt/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@usalyt/ui/card";
+import { CopyButton } from "@usalyt/ui/copy-button";
+import { Label } from "@usalyt/ui/label";
 import { ScrollArea } from "@usalyt/ui/scroll-area";
+import { Separator } from "@usalyt/ui/separator";
+import { toast } from "@usalyt/ui/sonner";
 import { Spinner } from "@usalyt/ui/spinner";
 import { Switch } from "@usalyt/ui/switch";
 import { Textarea } from "@usalyt/ui/textarea";
-import { toast } from "@usalyt/ui/sonner";
 import {
   Accessibility,
   Check,
@@ -151,27 +155,19 @@ export function ChatPanel() {
   return (
     <section
       aria-label="Asistente conversacional"
-      className="flex h-full min-h-0 flex-col bg-heritage-parchment"
+      className="flex h-full min-h-0 flex-col bg-background"
     >
-      <div className="flex items-center justify-between border-b border-border bg-white/75 px-4 py-2.5">
+      <div className="flex items-center justify-between border-b border-border bg-card px-4 py-2.5">
         <div className="flex items-center gap-2">
-          <span className="text-[13px] font-semibold text-heritage-ink">Guía patrimonial</span>
-          <span className="text-[12px] text-heritage-muted">
+          <span className="text-[13px] font-semibold text-foreground">Guía patrimonial</span>
+          <span className="text-xs text-muted-foreground">
             Normativa, lugares, placas y reservas
           </span>
         </div>
         {(wheelchairMode || rainMode) && (
           <div className="flex items-center gap-1">
-            {wheelchairMode && (
-              <Badge variant="cobalt" className="text-[11px]">
-                Accesible
-              </Badge>
-            )}
-            {rainMode && (
-              <Badge variant="signal-teal" className="text-[11px]">
-                Bajo techo
-              </Badge>
-            )}
+            {wheelchairMode && <Badge variant="cobalt">Accesible</Badge>}
+            {rainMode && <Badge variant="signal-teal">Bajo techo</Badge>}
           </div>
         )}
       </div>
@@ -179,17 +175,15 @@ export function ChatPanel() {
       <ScrollArea className="min-h-0 flex-1">
         <div className="flex flex-col gap-4 px-4 py-4">
           {showNoKeyHint && messages.length === 0 && (
-            <Alert variant="warning" className="border-colonial-ochre/30 bg-colonial-ochre-soft">
-              <AlertTitle className="text-[13px] text-heritage-ink">
-                Modo determinista activo (sin GOOGLE_API_KEY)
-              </AlertTitle>
-              <AlertDescription className="mt-1 space-y-2 text-[12.5px] text-heritage-muted">
+            <Alert variant="warning">
+              <AlertTitle>Modo determinista activo (sin GOOGLE_API_KEY)</AlertTitle>
+              <AlertDescription className="mt-1 space-y-2">
                 <p>
                   El chat conversacional requiere configurar{" "}
-                  <code className="rounded bg-white/80 px-1 py-0.5 text-[11.5px] text-heritage-ink">
+                  <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">
                     GOOGLE_API_KEY
                   </code>{" "}
-                  en <code className="rounded bg-white/80 px-1 py-0.5 text-[11.5px]">.env</code>.
+                  en <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">.env</code>.
                   Puedes ejecutar las simulaciones OPTW, ver el mapa interactivo y exportar Folium
                   de inmediato.
                 </p>
@@ -197,7 +191,7 @@ export function ChatPanel() {
                   size="sm"
                   onClick={() => void runComparePreset("wednesday-classic")}
                   disabled={isComparing}
-                  className="gap-1.5 text-[12px]"
+                  className="gap-1.5"
                 >
                   <Play className="h-3.5 w-3.5" />
                   Simular escenario demo (sin API key)
@@ -209,30 +203,32 @@ export function ChatPanel() {
           {messages.length === 0 ? (
             <div className="space-y-5 pt-2">
               <div className="space-y-2">
-                <h2 className="font-display text-[24px] font-medium leading-[1.2] text-heritage-ink">
+                <h2 className="text-xl font-semibold tracking-tight text-foreground">
                   Planifica tu recorrido por el Centro Histórico
                 </h2>
-                <p className="max-w-[52ch] text-[13.5px] leading-relaxed text-heritage-muted">
+                <p className="max-w-[52ch] text-[13.5px] leading-relaxed text-muted-foreground">
                   Describe tus intereses, horario y punto de partida, consulta normativa oficial o
                   adjunta la fotografía de una placa patrimonial para incorporarla al itinerario.
                 </p>
               </div>
 
               <div className="space-y-2">
-                <p className="text-[12px] font-medium text-heritage-muted">
+                <p className="text-xs font-medium text-muted-foreground">
                   Consultas de prueba y escenarios de control
                 </p>
                 <div className="flex flex-wrap gap-1.5">
                   {QUICK_PROMPT_CHIPS.map((chip) => (
-                    <button
+                    <Button
                       key={chip.id}
                       type="button"
+                      variant="outline"
+                      size="sm"
                       disabled={isStreaming}
                       onClick={() => handleQuickChip(chip)}
-                      className="inline-flex cursor-pointer items-center rounded-md border border-border bg-white px-2.5 py-1.5 text-left text-[12px] font-medium text-heritage-ink transition-colors hover:border-colonial-cobalt/50 hover:bg-colonial-cobalt-soft/60 hover:text-colonial-cobalt disabled:cursor-not-allowed disabled:opacity-50"
+                      className="h-auto whitespace-normal py-1.5 text-left text-xs"
                     >
                       {chip.label}
-                    </button>
+                    </Button>
                   ))}
                 </div>
               </div>
@@ -245,29 +241,35 @@ export function ChatPanel() {
                   key={msg.id}
                   className={`flex flex-col gap-1.5 ${isUser ? "items-end" : "items-start"}`}
                 >
-                  <div className="flex items-center gap-2 px-0.5 text-[11px] text-heritage-muted">
-                    <span className="font-medium text-heritage-ink/80">
+                  <div className="flex items-center gap-2 px-0.5 text-[11px] text-muted-foreground">
+                    <span className="font-medium text-foreground">
                       {isUser ? "Visitante" : "Guía patrimonial"}
                     </span>
                     <span className="tabular-nums">{msg.timestamp}</span>
                     {msg.guardrail && (
-                      <Badge variant="outline" className="gap-1 text-[10.5px]">
-                        <ShieldAlert className="h-3 w-3 text-colonial-ochre" />
+                      <Badge variant="outline" className="gap-1">
+                        <ShieldAlert className="h-3 w-3 text-amber-signal" />
                         Protección activa
                       </Badge>
+                    )}
+                    {!isUser && !msg.isStreaming && msg.content && (
+                      <CopyButton
+                        value={msg.content}
+                        variant="ghost"
+                        size="icon"
+                        className="h-5 w-5"
+                        aria-label="Copiar respuesta"
+                      />
                     )}
                   </div>
 
                   {!isUser && msg.toolsUsed && msg.toolsUsed.length > 0 && (
                     <div className="flex flex-wrap gap-1.5">
                       {msg.toolsUsed.map((t) => (
-                        <span
+                        <Badge
                           key={t.tool}
-                          className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[11.5px] ${
-                            t.status === "running"
-                              ? "border-colonial-cobalt/35 bg-colonial-cobalt-soft text-colonial-cobalt"
-                              : "border-border bg-white text-heritage-muted"
-                          }`}
+                          variant={t.status === "running" ? "secondary" : "outline"}
+                          className="gap-1.5 py-0.5 font-normal"
                         >
                           {t.status === "running" ? (
                             <Spinner size="sm" variant="primary" className="h-3 w-3" />
@@ -275,97 +277,103 @@ export function ChatPanel() {
                             <Check className="h-3 w-3 text-pulse-green" />
                           )}
                           <span>{t.label}</span>
-                        </span>
+                        </Badge>
                       ))}
                     </div>
                   )}
 
-                  <div
-                    className={`max-w-[92%] rounded-lg px-3.5 py-2.5 ${
-                      isUser
-                        ? "bg-colonial-cobalt text-white"
-                        : msg.errorCode
-                          ? "border border-colonial-ochre/35 bg-colonial-ochre-soft text-heritage-ink"
-                          : "border border-border bg-white text-heritage-ink"
-                    }`}
-                  >
-                    {msg.imagePreviewUrl && (
-                      <div className="mb-2 overflow-hidden rounded-md border border-white/20">
-                        <img
-                          src={msg.imagePreviewUrl}
-                          alt={msg.imageName ?? "Imagen adjunta"}
-                          className="max-h-40 w-auto object-cover"
-                        />
-                        {msg.imageName && (
-                          <div className="bg-black/20 px-2 py-0.5 text-[11px] text-white/90">
-                            {msg.imageName}
-                          </div>
-                        )}
-                      </div>
-                    )}
-
-                    {isUser ? (
+                  {isUser ? (
+                    <div className="max-w-[92%] rounded-lg bg-primary px-3.5 py-2.5 text-primary-foreground shadow-sm">
+                      {msg.imagePreviewUrl && (
+                        <div className="mb-2 overflow-hidden rounded-md border border-primary-foreground/20">
+                          <img
+                            src={msg.imagePreviewUrl}
+                            alt={msg.imageName ?? "Imagen adjunta"}
+                            className="max-h-40 w-auto object-cover"
+                          />
+                          {msg.imageName && (
+                            <div className="bg-black/25 px-2 py-0.5 text-[11px] text-primary-foreground">
+                              {msg.imageName}
+                            </div>
+                          )}
+                        </div>
+                      )}
                       <p className="whitespace-pre-wrap break-words text-[13.5px] leading-relaxed">
                         {msg.content}
                       </p>
-                    ) : msg.content ? (
-                      <RichText text={msg.content} />
-                    ) : msg.isStreaming ? (
-                      <div className="flex items-center gap-2 text-[12.5px] text-heritage-muted">
-                        <Spinner size="sm" variant="primary" />
-                        <span>Elaborando respuesta...</span>
-                      </div>
-                    ) : null}
-
-                    {msg.errorCode === "missing_api_key" && (
-                      <div className="mt-2.5 border-t border-colonial-ochre/20 pt-2.5">
-                        <Button
-                          size="sm"
-                          onClick={() => void runComparePreset("wednesday-classic")}
-                          disabled={isComparing}
-                          className="gap-1.5 text-[12px]"
-                        >
-                          <Play className="h-3.5 w-3.5" />
-                          Simular escenario demo (sin API key)
-                        </Button>
-                      </div>
-                    )}
-                  </div>
+                    </div>
+                  ) : msg.errorCode ? (
+                    <Alert variant="warning" className="max-w-[96%]">
+                      <AlertDescription className="space-y-2.5">
+                        {msg.content && <RichText text={msg.content} />}
+                        {msg.errorCode === "missing_api_key" && (
+                          <>
+                            <Separator />
+                            <Button
+                              size="sm"
+                              onClick={() => void runComparePreset("wednesday-classic")}
+                              disabled={isComparing}
+                              className="gap-1.5"
+                            >
+                              <Play className="h-3.5 w-3.5" />
+                              Simular escenario demo (sin API key)
+                            </Button>
+                          </>
+                        )}
+                      </AlertDescription>
+                    </Alert>
+                  ) : (
+                    <Card className="w-full max-w-[96%]">
+                      <CardContent className="px-3.5 py-2.5">
+                        {msg.content ? (
+                          <RichText text={msg.content} />
+                        ) : msg.isStreaming ? (
+                          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                            <Spinner size="sm" variant="primary" />
+                            <span>Elaborando respuesta...</span>
+                          </div>
+                        ) : null}
+                      </CardContent>
+                    </Card>
+                  )}
                 </article>
               );
             })
           )}
 
           {pendingDisambiguation.length > 0 && !isStreaming && (
-            <div className="rounded-lg border border-colonial-cobalt/30 bg-colonial-cobalt-soft/50 p-3">
-              <p className="mb-2 text-[12.5px] font-semibold text-colonial-cobalt">
-                Selecciona el lugar exacto al que te refieres
-              </p>
-              <div className="flex flex-col gap-1.5">
+            <Card variant="subtle">
+              <CardHeader className="p-3 pb-2">
+                <CardTitle className="text-xs font-semibold text-foreground">
+                  Selecciona el lugar exacto al que te refieres
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-1.5 p-3 pt-0">
                 {pendingDisambiguation.map((opt) => (
                   <div
                     key={opt.id}
-                    className="flex items-center justify-between gap-2 rounded-md border border-border bg-white px-2.5 py-2"
+                    className="flex items-center justify-between gap-2 rounded-md border border-border bg-card p-1.5"
                   >
-                    <button
+                    <Button
                       type="button"
+                      variant="ghost"
+                      size="sm"
                       onClick={() => handleDisambiguationSelect(opt.id, opt.nombre)}
-                      className="min-w-0 flex-1 cursor-pointer text-left"
+                      className="h-auto min-w-0 flex-1 flex-col items-start justify-start gap-0.5 px-2 py-1 text-left"
                     >
-                      <div className="flex items-center gap-1.5">
-                        <MapPin className="h-3.5 w-3.5 shrink-0 text-colonial-cobalt" />
-                        <span className="truncate text-[12.5px] font-medium text-heritage-ink hover:text-colonial-cobalt">
-                          {opt.nombre}
-                        </span>
-                      </div>
-                      <p className="mt-0.5 truncate pl-5 text-[11px] text-heritage-muted">
+                      <span className="flex w-full items-center gap-1.5 text-xs font-medium text-foreground">
+                        <MapPin className="h-3.5 w-3.5 shrink-0 text-primary" />
+                        <span className="truncate">{opt.nombre}</span>
+                      </span>
+                      <span className="truncate pl-5 text-[11px] font-normal text-muted-foreground">
                         {opt.id} · {getPoiTypeLabel(opt.poi_type)}
                         {opt.similitud ? ` · afinidad ${opt.similitud.toFixed(2)}` : ""}
-                      </p>
-                    </button>
+                      </span>
+                    </Button>
                     <Button
+                      type="button"
                       size="sm"
-                      variant="ghost"
+                      variant="outline"
                       onClick={() => void openPoiDrawer(opt.id)}
                       className="h-7 shrink-0 px-2 text-[11.5px]"
                     >
@@ -373,60 +381,62 @@ export function ChatPanel() {
                     </Button>
                   </div>
                 ))}
-              </div>
-            </div>
+              </CardContent>
+            </Card>
           )}
 
           <div ref={bottomRef} />
         </div>
       </ScrollArea>
 
-      <div className="shrink-0 border-t border-border bg-white p-3">
+      <div className="shrink-0 border-t border-border bg-card p-3">
         {messages.length > 0 && (
           <div className="mb-2 flex gap-1.5 overflow-x-auto pb-1">
             {QUICK_PROMPT_CHIPS.slice(0, 5).map((chip) => (
-              <button
+              <Button
                 key={chip.id}
                 type="button"
+                variant="secondary"
+                size="sm"
                 disabled={isStreaming}
                 onClick={() => handleQuickChip(chip)}
-                className="shrink-0 cursor-pointer rounded border border-border bg-heritage-parchment px-2 py-1 text-[11px] font-medium text-heritage-muted transition-colors hover:border-colonial-cobalt/40 hover:text-colonial-cobalt disabled:opacity-50"
+                className="h-6 shrink-0 px-2 text-[11px]"
               >
                 {chip.label}
-              </button>
+              </Button>
             ))}
           </div>
         )}
 
         {previewUrl && attachedFile && (
-          <div className="mb-2 flex items-center gap-2.5 rounded-md border border-border bg-heritage-parchment p-2">
-            <img
-              src={previewUrl}
-              alt={attachedFile.name}
-              className="h-12 w-12 rounded object-cover"
-            />
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-[12px] font-medium text-heritage-ink">
-                {attachedFile.name}
-              </p>
-              <p className="tabular-nums text-[11px] text-heritage-muted">
-                {(attachedFile.size / 1024).toFixed(0)} KB · lista para análisis visual
-              </p>
-            </div>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              aria-label="Quitar imagen adjunta"
-              onClick={() => clearAttachment(true)}
-              className="h-7 w-7 shrink-0"
-            >
-              <X className="h-3.5 w-3.5" />
-            </Button>
-          </div>
+          <Card variant="subtle" className="mb-2">
+            <CardContent className="flex items-center gap-2.5 p-2">
+              <img
+                src={previewUrl}
+                alt={attachedFile.name}
+                className="h-12 w-12 rounded object-cover"
+              />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-xs font-medium text-foreground">{attachedFile.name}</p>
+                <p className="tabular-nums text-[11px] text-muted-foreground">
+                  {(attachedFile.size / 1024).toFixed(0)} KB · lista para análisis visual
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label="Quitar imagen adjunta"
+                onClick={() => clearAttachment(true)}
+                className="h-7 w-7 shrink-0"
+              >
+                <X className="h-3.5 w-3.5" />
+              </Button>
+            </CardContent>
+          </Card>
         )}
 
-        <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12px] text-heritage-ink">
+        <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1.5">
           <div className="inline-flex items-center gap-2">
             <Switch
               id="switch-wheelchair"
@@ -434,13 +444,13 @@ export function ChatPanel() {
               onCheckedChange={(checked) => setWheelchairMode(checked)}
               aria-label="Activar modo silla de ruedas"
             />
-            <label
+            <Label
               htmlFor="switch-wheelchair"
-              className="inline-flex cursor-pointer items-center gap-1 font-medium"
+              className="inline-flex cursor-pointer items-center gap-1 text-xs"
             >
-              <Accessibility className="h-3.5 w-3.5 text-colonial-cobalt" />
+              <Accessibility className="h-3.5 w-3.5 text-cobalt" />
               Silla de ruedas
-            </label>
+            </Label>
           </div>
 
           <div className="inline-flex items-center gap-2">
@@ -450,13 +460,13 @@ export function ChatPanel() {
               onCheckedChange={(checked) => setRainMode(checked)}
               aria-label="Activar modo lluvia"
             />
-            <label
+            <Label
               htmlFor="switch-rain"
-              className="inline-flex cursor-pointer items-center gap-1 font-medium"
+              className="inline-flex cursor-pointer items-center gap-1 text-xs"
             >
               <CloudRain className="h-3.5 w-3.5 text-signal-teal" />
               Lluvia
-            </label>
+            </Label>
           </div>
         </div>
 

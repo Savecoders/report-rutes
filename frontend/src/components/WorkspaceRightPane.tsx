@@ -28,21 +28,21 @@ function DetailTabsDeck() {
     <Tabs
       value={activeTab}
       onValueChange={(val) => setActiveTab(val as DetailTab)}
-      className="flex h-full min-h-0 flex-col bg-heritage-parchment"
+      className="flex h-full min-h-0 flex-col bg-background"
     >
-      <div className="shrink-0 bg-white px-4 pt-1">
-        <TabsList className="w-full gap-1 border-b border-border">
-          <TabsTrigger value="itinerary" className="gap-1.5 text-[12.5px] font-medium">
+      <div className="shrink-0 border-b border-border bg-card px-4 pt-1">
+        <TabsList className="w-full gap-1">
+          <TabsTrigger value="itinerary" className="gap-1.5">
             <Route className="h-3.5 w-3.5" />
             <span>Itinerario</span>
             {stopsCount > 0 && (
-              <Badge variant="cobalt" className="ml-0.5 h-4 px-1.5 tabular-nums text-[10px]">
+              <Badge variant="default" className="ml-0.5 h-4 px-1.5 tabular-nums text-[10px]">
                 {stopsCount}
               </Badge>
             )}
           </TabsTrigger>
 
-          <TabsTrigger value="excluded" className="gap-1.5 text-[12.5px] font-medium">
+          <TabsTrigger value="excluded" className="gap-1.5">
             <FilterX className="h-3.5 w-3.5" />
             <span>Descartados</span>
             {excludedCount > 0 && (
@@ -52,7 +52,7 @@ function DetailTabsDeck() {
             )}
           </TabsTrigger>
 
-          <TabsTrigger value="comparison" className="gap-1.5 text-[12.5px] font-medium">
+          <TabsTrigger value="comparison" className="gap-1.5">
             <BarChart3 className="h-3.5 w-3.5" />
             <span>Comparativa</span>
             {comparison.length > 0 && (
@@ -62,7 +62,7 @@ function DetailTabsDeck() {
             )}
           </TabsTrigger>
 
-          <TabsTrigger value="catalog" className="gap-1.5 text-[12.5px] font-medium">
+          <TabsTrigger value="catalog" className="gap-1.5">
             <BookOpen className="h-3.5 w-3.5" />
             <span>Catálogo</span>
             <Badge variant="outline" className="ml-0.5 h-4 px-1.5 tabular-nums text-[10px]">
@@ -112,7 +112,7 @@ export function WorkspaceRightPane({ compact = false }: WorkspaceRightPaneProps)
         <ResizablePanel defaultSize={52} minSize={28} maxSize={76}>
           <MapView />
         </ResizablePanel>
-        <ResizableHandle withHandle className="bg-border" />
+        <ResizableHandle withHandle />
         <ResizablePanel defaultSize={48} minSize={24}>
           <DetailTabsDeck />
         </ResizablePanel>

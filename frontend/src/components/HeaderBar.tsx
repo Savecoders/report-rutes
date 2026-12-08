@@ -1,3 +1,4 @@
+import { Avatar, AvatarFallback } from "@usalyt/ui/avatar";
 import { Badge } from "@usalyt/ui/badge";
 import { Button } from "@usalyt/ui/button";
 import { Separator } from "@usalyt/ui/separator";
@@ -18,19 +19,18 @@ export function HeaderBar() {
 
   return (
     <TooltipProvider delay={200}>
-      <header className="flex h-[54px] shrink-0 items-center justify-between gap-3 border-b border-border bg-white px-4">
+      <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border bg-card px-4">
         <div className="flex min-w-0 items-center gap-2.5">
-          <div
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-colonial-cobalt text-white"
-            aria-hidden="true"
-          >
-            <Compass className="h-4 w-4" />
-          </div>
+          <Avatar size="sm" className="rounded-md bg-primary text-primary-foreground">
+            <AvatarFallback className="rounded-md bg-primary text-primary-foreground">
+              <Compass className="h-4 w-4" aria-hidden="true" />
+            </AvatarFallback>
+          </Avatar>
           <div className="min-w-0 leading-tight">
-            <h1 className="font-display truncate text-[18px] font-semibold tracking-[-0.01em] text-heritage-ink">
+            <h1 className="truncate text-sm font-semibold tracking-tight text-foreground sm:text-base">
               Ruta Patrimonial Quito
             </h1>
-            <p className="hidden truncate text-[11.5px] text-heritage-muted sm:block">
+            <p className="hidden truncate text-xs text-muted-foreground sm:block">
               Centro Histórico · Planificador peatonal OPTW
             </p>
           </div>
@@ -42,15 +42,17 @@ export function HeaderBar() {
               <Tooltip>
                 <TooltipTrigger
                   render={
-                    <button
+                    <Button
                       type="button"
+                      variant="outline"
+                      size="sm"
                       aria-label="Reintentar conexión con la API"
                       onClick={() => void refreshHealth()}
-                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-coral-red/30 bg-coral-red/10 px-2.5 py-1 text-[11.5px] font-medium text-coral-red-foreground transition-colors hover:bg-coral-red/15"
+                      className="h-7 gap-1.5 border-destructive/40 text-xs text-destructive"
                     />
                   }
                 >
-                  <span className="h-1.5 w-1.5 rounded-full bg-coral-red" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-destructive" />
                   <span>API sin conexión</span>
                   <RefreshCw className="h-3 w-3" />
                 </TooltipTrigger>
@@ -66,7 +68,7 @@ export function HeaderBar() {
                       <span className="inline-flex">
                         <Badge
                           variant={health?.llm_ready ? "pulse-green" : "outline"}
-                          className="gap-1.5 text-[11.5px] font-medium"
+                          className="gap-1.5"
                         >
                           <span
                             className={`h-1.5 w-1.5 rounded-full ${
@@ -74,7 +76,7 @@ export function HeaderBar() {
                                 ? "bg-pulse-green"
                                 : healthStatus === "loading"
                                   ? "bg-muted-foreground"
-                                  : "bg-colonial-ochre"
+                                  : "bg-amber-signal"
                             }`}
                           />
                           {health?.llm_ready
@@ -101,7 +103,7 @@ export function HeaderBar() {
                       <span className="inline-flex">
                         <Badge
                           variant={health?.chroma_ready ? "signal-teal" : "neutral"}
-                          className="gap-1.5 text-[11.5px] font-medium"
+                          className="gap-1.5"
                         >
                           <span
                             className={`h-1.5 w-1.5 rounded-full ${
@@ -124,7 +126,7 @@ export function HeaderBar() {
                   <TooltipTrigger
                     render={
                       <span className="inline-flex">
-                        <Badge variant="cobalt" className="tabular-nums text-[11.5px] font-medium">
+                        <Badge variant="secondary" className="tabular-nums">
                           {inBboxCount} atractivos
                         </Badge>
                       </span>
@@ -140,8 +142,8 @@ export function HeaderBar() {
             )}
 
             {reservationsCount > 0 && (
-              <Badge variant="outline" className="gap-1 tabular-nums text-[11.5px] font-medium">
-                <BookmarkCheck className="h-3.5 w-3.5 text-colonial-cobalt" />
+              <Badge variant="default" className="gap-1 tabular-nums">
+                <BookmarkCheck className="h-3 w-3" />
                 {reservationsCount} {reservationsCount === 1 ? "reserva" : "reservas"}
               </Badge>
             )}
@@ -154,7 +156,7 @@ export function HeaderBar() {
             size="sm"
             onClick={() => void resetSession()}
             disabled={isStreaming}
-            className="gap-1.5 text-[12.5px]"
+            className="gap-1.5"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">Nueva sesión</span>

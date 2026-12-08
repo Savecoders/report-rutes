@@ -1,13 +1,14 @@
 import { Badge } from "@usalyt/ui/badge";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@usalyt/ui/resizable";
 import { Toaster } from "@usalyt/ui/sonner";
+import { Tabs, TabsList, TabsTrigger } from "@usalyt/ui/tabs";
 import { Map as MapIcon, MessageSquare } from "lucide-react";
 import { useEffect, useSyncExternalStore } from "react";
 import { ChatPanel } from "@/components/ChatPanel";
 import { HeaderBar } from "@/components/HeaderBar";
 import { PoiDrawer } from "@/components/PoiDrawer";
 import { WorkspaceRightPane } from "@/components/WorkspaceRightPane";
-import { useSessionStore } from "@/store/useSessionStore";
+import { type MobilePane, useSessionStore } from "@/store/useSessionStore";
 
 const DESKTOP_MEDIA_QUERY = "(min-width: 1024px)";
 
@@ -37,48 +38,29 @@ export function App() {
   }, [bootstrap]);
 
   return (
-    <div className="flex h-dvh w-full flex-col overflow-hidden bg-heritage-parchment text-heritage-ink">
+    <div className="flex h-dvh w-full flex-col overflow-hidden bg-background text-foreground">
       <HeaderBar />
 
       {!isDesktop && (
-        <nav
-          aria-label="Cambiar vista móvil"
-          className="grid shrink-0 grid-cols-2 border-b border-border bg-white p-1.5"
-        >
-          <button
-            type="button"
-            onClick={() => setMobilePane("chat")}
-            className={`inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-md text-[13px] font-medium transition-colors ${
-              mobilePane === "chat"
-                ? "bg-colonial-cobalt text-white"
-                : "text-heritage-muted hover:text-heritage-ink"
-            }`}
-          >
-            <MessageSquare className="h-4 w-4" />
-            <span>Chat</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setMobilePane("map")}
-            className={`inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-md text-[13px] font-medium transition-colors ${
-              mobilePane === "map"
-                ? "bg-colonial-cobalt text-white"
-                : "text-heritage-muted hover:text-heritage-ink"
-            }`}
-          >
-            <MapIcon className="h-4 w-4" />
-            <span>Mapa y ruta</span>
-            {stopCount > 0 && (
-              <Badge
-                variant={mobilePane === "map" ? "secondary" : "cobalt"}
-                className="h-4 px-1.5 tabular-nums text-[10px]"
-              >
-                {stopCount}
-              </Badge>
-            )}
-          </button>
-        </nav>
+        <div className="shrink-0 border-b border-border bg-card px-2 py-1.5">
+          <Tabs value={mobilePane} onValueChange={(v) => setMobilePane(v as MobilePane)}>
+            <TabsList className="grid w-full grid-cols-2">
+              <TabsTrigger value="chat" className="gap-1.5">
+                <MessageSquare className="h-4 w-4" />
+                <span>Chat</span>
+              </TabsTrigger>
+              <TabsTrigger value="map" className="gap-1.5">
+                <MapIcon className="h-4 w-4" />
+                <span>Mapa y ruta</span>
+                {stopCount > 0 && (
+                  <Badge variant="secondary" className="h-4 px-1.5 tabular-nums text-[10px]">
+                    {stopCount}
+                  </Badge>
+                )}
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
+        </div>
       )}
 
       <main className="min-h-0 flex-1 overflow-hidden">
@@ -87,7 +69,7 @@ export function App() {
             <ResizablePanel defaultSize={38} minSize={26} maxSize={54}>
               <ChatPanel />
             </ResizablePanel>
-            <ResizableHandle withHandle className="bg-border" />
+            <ResizableHandle withHandle />
             <ResizablePanel defaultSize={62} minSize={46}>
               <WorkspaceRightPane />
             </ResizablePanel>
