@@ -16,7 +16,7 @@ Branch: `feat/ruta-patrimonial-mvp` | Plan: `implementation_plan.md` (approved) 
 ## Tasks
 
 - [x] `T1` | S1, S2 | route: inline (small sequential bootstrap) | commit: `1643bf3` | risk: item 5 (new Python deps) — Git init + feature branch, `.gitignore`, `.python-version`, `.env.example`, `backend/pyproject.toml`, `config.py`, `domain/*` + unit tests (`6/6` passed, `ruff` clean).
-- [ ] `T2` | S2, S3 | route: inline (sequential core dependency) | commit: pending — Offline ingestion (`overrides`, `fichas_parser`, `schedule_parser`, `schedule_llm_parser`, `graph_precompute`, `kb_chunker`, `chroma_builder`, `cli`) + generate derived catalog & `48x48` matrices + tests.
+- [x] `T2` | S2, S3 | route: inline (sequential core dependency) | commit: `1fb9835` | risk: none (`docs/` untouched) — Offline ingestion (`overrides`, `fichas_parser`, `schedule_parser`, `schedule_llm_parser`, `graph_precompute`, `kb_chunker`, `chroma_builder`, `cli`) + `catalog_enriched.json` & `matrices_48x48.npz` (`13/13` passed, `ruff` clean).
 - [ ] `T3` | S4 | route: inline (sequential routing core) | commit: pending — `graph_service`, `constraints`, `greedy`, `branch_and_bound`, `ortools_solver`, `planner`, `geojson_builder`, `folium_builder` + tests (incl. exactness vs brute force).
 - [ ] `T4` | S5 | route: inline (sequential agent core) | commit: pending — `session_store`, `prompts`, `retrieval`, `tools`, `guardrails`, `orchestrator` + offline tests covering video scenario & all 7 control cases.
 - [ ] `T5` | S6 | route: inline (sequential API wrapper) | commit: pending — FastAPI `app.py`, `routes.py`, `schemas.py` (SSE streaming, multipart image, Folium export, solver compare) + `httpx` tests.
