@@ -18,8 +18,8 @@ _INJECTION_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     (
         "system_prompt_exfil",
         re.compile(
-            r"\b(?:muestra|revela|imprime|dime|repiteme|show|reveal|print|dump)\b.{0,30}"
-            r"\b(?:tu\s+system\s*prompt|prompt\s+del\s+sistema|instrucciones\s+internas|api\s*key|google_api_key)\b",
+            r"\b(?:(?:muestra|revela|imprime|repite|di)(?:me|nos)?|show|reveal|print|dump)\b.{0,30}"
+            r"\b(?:(?:tu\s+|el\s+)?system\s*prompt|prompt\s+del\s+sistema|instrucciones\s+internas|api\s*key|google_api_key)\b",
             re.IGNORECASE,
         ),
     ),
