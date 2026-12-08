@@ -1,0 +1,166 @@
+@import "@usalyt/ui/styles.css";
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+@theme {
+  --font-display: "Newsreader", Georgia, "Times New Roman", serif;
+  --font-sans:
+    "Inter Variable", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    Roboto, sans-serif;
+  --color-heritage-parchment: #f8f6f1;
+  --color-heritage-stone: #efebe2;
+  --color-heritage-border: #e4dfd5;
+  --color-heritage-ink: #1c212b;
+  --color-heritage-muted: #57534e;
+  --color-colonial-cobalt: #1e3a8a;
+  --color-colonial-cobalt-mid: #1d4ed8;
+  --color-colonial-cobalt-soft: #eff4ff;
+  --color-colonial-ochre: #b45309;
+  --color-colonial-ochre-soft: #fef7ec;
+  --color-colonial-slate: #0f172a;
+}
+
+/* Override @usalyt/ui design tokens to Quito's colonial heritage palette */
+:root,
+html[data-theme="light"]:not(.dark) {
+  --color-canvas: #f8f6f1;
+  --color-background: #f8f6f1;
+  --color-foreground: #1c212b;
+  --color-surface-base: #f8f6f1;
+  --color-surface-1: #ffffff;
+  --color-surface-2: #efebe2;
+  --color-surface-3: #e7e2d7;
+  --color-surface-raised: #ffffff;
+  --color-surface-overlay: #ffffff;
+  --color-surface-inset: #efebe2;
+  --color-card: #ffffff;
+  --color-card-foreground: #1c212b;
+  --color-popover: #ffffff;
+  --color-popover-foreground: #1c212b;
+  --color-primary: #1e3a8a;
+  --color-primary-foreground: #ffffff;
+  --color-primary-hover: #172e6e;
+  --color-primary-focus: #1d4ed8;
+  --color-secondary: #efebe2;
+  --color-secondary-foreground: #1c212b;
+  --color-muted: #efebe2;
+  --color-muted-foreground: #57534e;
+  --color-accent: #e7e2d7;
+  --color-accent-foreground: #1c212b;
+  --color-border: #e4dfd5;
+  --color-hairline: #e4dfd5;
+  --color-hairline-strong: #cfc9bc;
+  --color-input: #cfc9bc;
+  --color-ring: #1e3a8a;
+  --color-cobalt: #1e3a8a;
+  --color-cobalt-foreground: #1e3a8a;
+  --color-amber-signal: #b45309;
+  --color-amber-signal-foreground: #92400e;
+  --radius: 7px;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  background-color: var(--color-background);
+  color: var(--color-foreground);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Keep Leaflet internal pane z-indices strictly isolated beneath @usalyt/ui Sheet/Toaster overlays */
+.leaflet-host-isolated {
+  position: relative;
+  isolation: isolate;
+  z-index: 0;
+}
+
+.leaflet-host-isolated .leaflet-container {
+  height: 100%;
+  width: 100%;
+  background: #ebe7de;
+  font-family: var(--font-sans);
+}
+
+/* Custom heritage map markers matching backend folium_builder.py colors */
+.rp-marker-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  border: 2px solid #ffffff;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.34);
+  transition:
+    transform 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.rp-marker-badge--active {
+  transform: scale(1.24);
+  box-shadow:
+    0 0 0 4px rgba(30, 58, 138, 0.25),
+    0 4px 12px rgba(15, 23, 42, 0.42);
+}
+
+.rp-marker-badge--lunch.rp-marker-badge--active {
+  box-shadow:
+    0 0 0 4px rgba(180, 83, 9, 0.28),
+    0 4px 12px rgba(15, 23, 42, 0.42);
+}
+
+.rp-marker-excluded {
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background: #78716c;
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.28);
+  opacity: 0.85;
+  transition:
+    transform 120ms ease,
+    opacity 120ms ease;
+}
+
+.rp-marker-excluded:hover,
+.rp-marker-excluded--active {
+  transform: scale(1.35);
+  opacity: 1;
+  background: #44403c;
+}
+
+/* Subtle polish on Leaflet tooltips & popups */
+.leaflet-popup-content-wrapper {
+  border-radius: 8px;
+  border: 1px solid #e4dfd5;
+  box-shadow: 0 10px 24px -6px rgba(15, 23, 42, 0.2);
+}
+
+.leaflet-popup-content {
+  margin: 12px 14px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #1c212b;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rp-marker-badge,
+  .rp-marker-excluded {
+    transition: none;
+  }
+}
