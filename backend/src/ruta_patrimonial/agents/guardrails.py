@@ -62,7 +62,7 @@ def _strip_accents(text: str) -> str:
 
 def check_prompt_injection(user_text: str) -> GuardrailVerdict:
     """Inspect user input for common prompt-injection / instruction-override attacks."""
-    normalized = _strip_accents(user_text or "").strip()
+    normalized = re.sub(r"\s+", " ", _strip_accents(user_text or "")).strip()
     if not normalized:
         return GuardrailVerdict(blocked=False)
     for rule_name, pattern in _INJECTION_PATTERNS:

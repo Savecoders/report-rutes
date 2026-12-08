@@ -78,7 +78,7 @@ export interface SessionStore {
   geojson: ItineraryGeoJson | null;
   comparison: SolverSummary[];
   pendingDisambiguation: DisambiguationOption[];
-  reservations: Record<string, string>[];
+  reservations: Record<string, string | number>[];
   foliumUrl: string | null;
   activePresetId: string | null;
   isComparing: boolean;

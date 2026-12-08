@@ -296,7 +296,7 @@ export interface SessionStateSnapshot {
   geojson: ItineraryGeoJson | null;
   comparison: SolverSummary[];
   pending_disambiguation: DisambiguationOption[];
-  reservations: Record<string, string>[];
+  reservations: Record<string, string | number>[];
   folium_url: string | null;
 }
 

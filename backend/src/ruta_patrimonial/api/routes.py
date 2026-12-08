@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import io
 import json
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, StreamingResponse
+from PIL import Image, UnidentifiedImageError
+from pydantic import ValidationError
 from starlette.datastructures import UploadFile
 
 from ruta_patrimonial.agents.orchestrator import AgentRuntime
@@ -27,6 +30,28 @@ from ruta_patrimonial.maps.geojson_builder import build_itinerary_geojson
 from ruta_patrimonial.routing.planner import PlanRequest
 
 ALLOWED_IMAGE_MIMES: frozenset[str] = frozenset({"image/png", "image/jpeg", "image/webp"})
+ALLOWED_IMAGE_FORMATS: frozenset[str] = frozenset({"PNG", "JPEG", "WEBP"})
+MAX_MESSAGE_LENGTH: int = 4000
+
+
+def _verify_image_bytes(data: bytes) -> None:
+    """Validate actual image file signature/structure using Pillow."""
+    try:
+        with Image.open(io.BytesIO(data)) as img:
+            fmt = (img.format or "").upper()
+            if fmt not in ALLOWED_IMAGE_FORMATS:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Contenido de imagen inválido. Solo se aceptan PNG, JPEG o WebP reales.",
+                )
+            img.verify()
+    except HTTPException:
+        raise
+    except (UnidentifiedImageError, OSError, ValueError) as exc:
+        raise HTTPException(
+            status_code=400,
+            detail="El archivo adjunto no es una imagen PNG, JPEG o WebP válida.",
+        ) from exc
 
 router = APIRouter(prefix="/api", tags=["ruta-patrimonial"])
 
@@ -139,6 +164,11 @@ async def chat_stream(request: Request) -> StreamingResponse:
         form = await request.form()
         thread_id = validate_thread_id(str(form.get("thread_id") or "default"))
         message = str(form.get("message") or "").strip()
+        if len(message) > MAX_MESSAGE_LENGTH:
+            raise HTTPException(
+                status_code=400,
+                detail=f"El mensaje supera el límite máximo de {MAX_MESSAGE_LENGTH} caracteres.",
+            )
         wheelchair = _parse_optional_bool(form.get("wheelchair"))
         rain = _parse_optional_bool(form.get("rain"))
 
@@ -150,12 +180,13 @@ async def chat_stream(request: Request) -> StreamingResponse:
                     status_code=400,
                     detail="Formato de imagen no soportado. Usa PNG, JPEG o WebP.",
                 )
-            data = await upload.read()
+            data = await upload.read(rt.settings.max_upload_bytes + 1)
             if len(data) > rt.settings.max_upload_bytes:
                 raise HTTPException(
                     status_code=413,
                     detail="La imagen supera el límite máximo de 5 MB.",
                 )
+            _verify_image_bytes(data)
             image_bytes = data
             image_mime = mime
 
@@ -165,10 +196,18 @@ async def chat_stream(request: Request) -> StreamingResponse:
             else:
                 raise HTTPException(status_code=400, detail="El mensaje no puede estar vacío.")
     else:
-        raw_body = await request.json()
-        parsed = ChatStreamJsonRequest.model_validate(raw_body)
+        try:
+            raw_body = await request.json()
+        except (json.JSONDecodeError, UnicodeDecodeError, ValueError) as exc:
+            raise HTTPException(status_code=400, detail="Cuerpo JSON inválido.") from exc
+        try:
+            parsed = ChatStreamJsonRequest.model_validate(raw_body)
+        except ValidationError as exc:
+            raise HTTPException(status_code=422, detail=exc.errors()) from exc
         thread_id = validate_thread_id(parsed.thread_id)
         message = parsed.message.strip()
+        if not message:
+            raise HTTPException(status_code=422, detail="El mensaje no puede estar vacío.")
         wheelchair = parsed.wheelchair
         rain = parsed.rain
 
@@ -206,6 +245,8 @@ async def reset_session(request: Request, thread_id: str) -> dict[str, str]:
     rt = _get_runtime(request)
     tid = validate_thread_id(thread_id)
     rt.tool_ctx.store.reset_thread(tid)
+    disk_file = rt.tool_ctx.exports_dir / f"{tid}_latest.html"
+    disk_file.unlink(missing_ok=True)
     return {"status": "reset", "thread_id": tid}
 
 

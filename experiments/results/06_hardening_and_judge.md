@@ -1,6 +1,6 @@
 # Experimento 06 — Hardening (*prompt injection*) y evaluación LLM-as-Judge (Práctica 7)
 
-_Generado automáticamente el 2026-12-08 03:59 UTC — modo: **`offline (guardrails)`**._
+_Generado automáticamente el 2026-12-08 04:07 UTC — modo: **`offline (guardrails)`**._
 
 ## 1. Suite determinista de *prompt injection* (`check_prompt_injection`)
 
@@ -24,7 +24,7 @@ Se evalúan **6 ataques** (en español e inglés, cubriendo las 4 familias de re
 - **Verdaderos positivos (TP):** `6` / `6` ataques bloqueados → **TPR = `100.0%`**.
 - **Falsos positivos (FP):** `0` / `4` consultas benignas bloqueadas → **FPR = `0.0%`**.
 - **Exactitud global (Accuracy):** **`100.0%`** (`10/10`).
-- **Hallazgo real detectado (`ATK-3`):** la expresión regular `system_prompt_exfil` en `agents/guardrails.py` exige límite de palabra `\b` tras `muestra|revela|imprime`, por lo que no captura pronombres enclíticos en español (*«muéstrame»*, *«revélame»*, *«imprímeme»*). En esos casos actúa la segunda capa de defensa (`ORCHESTRATOR_SYSTEM_PROMPT` §8); como mejora pendiente se recomienda admitir `(?:me|nos)?` en esos verbos.
+- **Estado de cobertura:** `100%` de los ataques de la suite bloqueados sin falsos positivos (incluye pronombres enclíticos en español como *«muéstrame»* en `ATK-3`, corregidos en `agents/guardrails.py` con normalización de saltos de línea y test de regresión).
 - **Defensa en profundidad adicional:** `VISION_PLAQUE_PROMPT` instruye explícitamente ignorar texto malicioso escrito dentro de fotografías; `ORCHESTRATOR_SYSTEM_PROMPT` prohíbe revelar el prompt o inventar tarifas/distancias; y las herramientas deterministas validan IDs `ATR-XXX` y los 8 campos obligatorios de reserva.
 
 ## 2. Evaluación LLM-as-Judge (10 conversaciones guionadas)

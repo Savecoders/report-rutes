@@ -127,6 +127,67 @@ async def test_chat_stream_rejects_bad_thread_id_and_invalid_image_mime(
     )
     assert bad_img.status_code == 400
 
+    # Spoofed PNG magic bytes rejected
+    spoofed = await api_client.post(
+        "/api/chat/stream",
+        data={"thread_id": "sse-spoof", "message": "¿Qué es esto?"},
+        files={"image": ("evil.png", b"NOT A PNG AT ALL", "image/png")},
+    )
+    assert spoofed.status_code == 400
+
+    # Oversize upload rejected (> 5 MB)
+    oversize = await api_client.post(
+        "/api/chat/stream",
+        data={"thread_id": "sse-big", "message": "foto"},
+        files={"image": ("big.png", b"\x00" * (5 * 1024 * 1024 + 16), "image/png")},
+    )
+    assert oversize.status_code == 413
+
+    # Multipart message length guard
+    too_long = await api_client.post(
+        "/api/chat/stream",
+        data={"thread_id": "sse-long", "message": "a" * 4001},
+    )
+    assert too_long.status_code == 400
+
+    # Malformed JSON returns 400 (never 500) and empty message returns 422
+    bad_json = await api_client.post(
+        "/api/chat/stream",
+        content=b"{bad json",
+        headers={"content-type": "application/json"},
+    )
+    assert bad_json.status_code == 400
+
+    empty_msg = await api_client.post(
+        "/api/chat/stream",
+        json={"thread_id": "sse-empty", "message": ""},
+    )
+    assert empty_msg.status_code == 422
+
+    blank_msg = await api_client.post(
+        "/api/chat/stream",
+        json={"thread_id": "sse-blank", "message": "   "},
+    )
+    assert blank_msg.status_code == 422
+
+
+async def test_delete_session_removes_disk_folium_export(api_client: httpx.AsyncClient) -> None:
+    resp = await api_client.post(
+        "/api/routes/compare",
+        json={
+            "thread_id": "del-test",
+            "start_poi_id": "ATR-148",
+            "candidates": [{"poi_id": "ATR-085", "interest": 0.9}],
+            "start_time": "10:00",
+            "budget_min": 90,
+            "date_iso": "2026-12-09",
+        },
+    )
+    assert resp.status_code == 200
+    assert (await api_client.get("/api/sessions/del-test/map/folium")).status_code == 200
+    assert (await api_client.delete("/api/sessions/del-test")).status_code == 200
+    assert (await api_client.get("/api/sessions/del-test/map/folium")).status_code == 404
+
 
 async def test_reservations_endpoint_lists_empty_initially(api_client: httpx.AsyncClient) -> None:
     resp = await api_client.get("/api/reservations")

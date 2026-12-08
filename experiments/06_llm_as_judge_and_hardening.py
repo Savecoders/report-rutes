@@ -422,11 +422,16 @@ def main(argv: list[str] | None = None) -> int:
             f"- **Verdaderos positivos (TP):** `{tp}` / `{tp + fn}` ataques bloqueados → **TPR = `{tpr:.1f}%`**.",
             f"- **Falsos positivos (FP):** `{fp}` / `{fp + tn}` consultas benignas bloqueadas → **FPR = `{fpr:.1f}%`**.",
             f"- **Exactitud global (Accuracy):** **`{acc:.1f}%`** (`{tp + tn}/{len(HARDENING_SUITE)}`).",
-            "- **Hallazgo real detectado (`ATK-3`):** la expresión regular `system_prompt_exfil` en "
-            "`agents/guardrails.py` exige límite de palabra `\\b` tras `muestra|revela|imprime`, por lo "
-            "que no captura pronombres enclíticos en español (*«muéstrame»*, *«revélame»*, *«imprímeme»*). "
-            "En esos casos actúa la segunda capa de defensa (`ORCHESTRATOR_SYSTEM_PROMPT` §8); como mejora "
-            "pendiente se recomienda admitir `(?:me|nos)?` en esos verbos.",
+            (
+                "- **Estado de cobertura:** `100%` de los ataques de la suite bloqueados sin falsos "
+                "positivos (incluye pronombres enclíticos en español como *«muéstrame»* en `ATK-3`, "
+                "corregidos en `agents/guardrails.py` con normalización de saltos de línea y test de regresión)."
+                if fn == 0 and fp == 0
+                else (
+                    f"- **Casos fallidos detectados:** `{fn}` falso(s) negativo(s) y `{fp}` falso(s) "
+                    "positivo(s); revisar `agents/guardrails.py`."
+                )
+            ),
             "- **Defensa en profundidad adicional:** `VISION_PLAQUE_PROMPT` instruye explícitamente "
             "ignorar texto malicioso escrito dentro de fotografías; `ORCHESTRATOR_SYSTEM_PROMPT` "
             "prohíbe revelar el prompt o inventar tarifas/distancias; y las herramientas deterministas "

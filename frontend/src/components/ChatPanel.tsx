@@ -50,6 +50,7 @@ export function ChatPanel() {
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
+  const previewUrlRef = useRef<string | null>(null);
 
   const lastMessageContent = messages.at(-1)?.content ?? "";
   const scrollSignal = messages.length + lastMessageContent.length + pendingDisambiguation.length;
@@ -61,12 +62,18 @@ export function ChatPanel() {
   }, [scrollSignal]);
 
   useEffect(() => {
+    previewUrlRef.current = previewUrl;
+  }, [previewUrl]);
+
+  // Revoke only an unsubmitted draft preview when the panel unmounts;
+  // submitted URLs transfer ownership to useSessionStore (revoked on resetSession).
+  useEffect(() => {
     return () => {
-      if (previewUrl?.startsWith("blob:")) {
-        URL.revokeObjectURL(previewUrl);
+      if (previewUrlRef.current?.startsWith("blob:")) {
+        URL.revokeObjectURL(previewUrlRef.current);
       }
     };
-  }, [previewUrl]);
+  }, []);
 
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -93,6 +100,7 @@ export function ChatPanel() {
     if (revoke && previewUrl?.startsWith("blob:")) {
       URL.revokeObjectURL(previewUrl);
     }
+    previewUrlRef.current = null;
     setAttachedFile(null);
     setPreviewUrl(null);
   };
