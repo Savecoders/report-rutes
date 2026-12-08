@@ -3417,6 +3417,7 @@ source = { editable = "." }
 dependencies = [
     { name = "chromadb" },
     { name = "fastapi" },
+    { name = "filelock" },
     { name = "folium" },
     { name = "langchain" },
     { name = "langchain-chroma" },
@@ -3456,6 +3457,7 @@ requires-dist = [
     { name = "arize-phoenix", marker = "extra == 'observability'", specifier = ">=8.0.0" },
     { name = "chromadb", specifier = ">=0.6.0" },
     { name = "fastapi", specifier = ">=0.115.0" },
+    { name = "filelock", specifier = ">=3.16.0" },
     { name = "folium", specifier = ">=0.18.0" },
     { name = "httpx", marker = "extra == 'dev'", specifier = ">=0.28.0" },
     { name = "langchain", specifier = ">=1.0.0" },
