@@ -29,7 +29,21 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--build-chroma",
         action="store_true",
-        help="Index 'normativa' and 'lugares' ChromaDB collections (requires GOOGLE_API_KEY).",
+        help=(
+            "Index or resume 'normativa' and 'lugares' ChromaDB collections "
+            "(skips existing IDs and retries on 429 RPM limits; requires GOOGLE_API_KEY)."
+        ),
+    )
+    parser.add_argument(
+        "--force-rebuild",
+        action="store_true",
+        help="With --build-chroma, delete and re-embed existing ChromaDB collections from scratch.",
+    )
+    parser.add_argument(
+        "--batch-size",
+        type=int,
+        default=20,
+        help="Embedding batch size for --build-chroma (default: 20, Free Tier friendly).",
     )
     args = parser.parse_args(argv)
 
@@ -80,8 +94,11 @@ def main(argv: list[str] | None = None) -> int:
             kb_chunks=kb_chunks,
             poi_records=records,
             embedding_function=embeddings,
+            batch_size=args.batch_size,
+            force_rebuild=args.force_rebuild,
+            progress_fn=lambda msg: print(msg, flush=True),
         )
-        print(f"[chroma] Rebuilt collections using {settings.gemini_embedding_model}: {counts}")
+        print(f"[chroma] Collections ready using {settings.gemini_embedding_model}: {counts}")
 
     return 0
 

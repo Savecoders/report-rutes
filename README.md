@@ -42,7 +42,9 @@ uv sync --extra dev
 # Artefactos offline deterministas (catálogo enriquecido + matrices Dijkstra 48x48)
 uv run python -m ruta_patrimonial.ingestion.cli --build-catalog --build-matrices
 
-# Opcional (requiere GOOGLE_API_KEY): construir las dos colecciones ChromaDB (métrica coseno)
+# Opcional (requiere GOOGLE_API_KEY): construir o reanudar las dos colecciones ChromaDB (métrica coseno).
+# Reanuda IDs ya guardados y reintenta automáticamente ante límites 429 RPM de Free Tier (~1 min en total).
+# Usa --force-rebuild para reconstruir desde cero o --batch-size N (por defecto 20).
 uv run python -m ruta_patrimonial.ingestion.cli --build-chroma
 ```
 

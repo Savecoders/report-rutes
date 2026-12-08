@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+import math
+import re
+import time
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -12,6 +16,127 @@ from ruta_patrimonial.domain.models import KbChunk, PoiRecord
 NORMATIVA_COLLECTION = "normativa"
 LUGARES_COLLECTION = "lugares"
 COSINE_METADATA = {"hnsw:space": "cosine"}
+
+_RETRY_IN_RE = re.compile(r"retry\s+in\s+(\d+(?:\.\d+)?)\s*s", re.IGNORECASE)
+_RETRY_DELAY_RE = re.compile(r"retryDelay['\"]?\s*[:=]\s*['\"]?(\d+(?:\.\d+)?)s", re.IGNORECASE)
+_ZERO_LIMIT_RE = re.compile(r"\blimit:\s*0\b", re.IGNORECASE)
+
+
+def _is_rate_limit_error(exc: BaseException) -> bool:
+    text = str(exc)
+    return "429" in text or "RESOURCE_EXHAUSTED" in text
+
+
+def _is_zero_quota_error(exc: BaseException) -> bool:
+    return bool(_ZERO_LIMIT_RE.search(str(exc)))
+
+
+def parse_retry_delay_seconds(
+    exc: BaseException,
+    *,
+    default_s: float = 62.0,
+    cushion_s: int = 2,
+) -> float:
+    """Extract retry delay (in seconds) from a Gemini 429 error plus a small safety cushion."""
+    text = str(exc)
+    for pattern in (_RETRY_IN_RE, _RETRY_DELAY_RE):
+        match = pattern.search(text)
+        if match:
+            return float(math.ceil(float(match.group(1))) + cushion_s)
+    return float(default_s)
+
+
+def _add_batch_with_retry(
+    store: Any,
+    collection_name: str,
+    docs: list[Document],
+    ids: list[str],
+    *,
+    max_retries: int,
+    sleep_fn: Callable[[float], None],
+    progress_fn: Callable[[str], None] | None,
+) -> None:
+    attempt = 0
+    while True:
+        try:
+            store.add_documents(documents=docs, ids=ids)
+            return
+        except Exception as exc:
+            if not _is_rate_limit_error(exc) or _is_zero_quota_error(exc) or attempt >= max_retries:
+                raise
+            attempt += 1
+            delay_s = parse_retry_delay_seconds(exc)
+            if progress_fn is not None:
+                progress_fn(
+                    f"[chroma] {collection_name}: 429 límite por minuto alcanzado "
+                    f"(intento {attempt}/{max_retries}); esperando {delay_s:.0f}s..."
+                )
+            sleep_fn(delay_s)
+
+
+def _sync_collection(
+    client: Any,
+    chroma_cls: Any,
+    collection_name: str,
+    ids: list[str],
+    docs: list[Document],
+    embedding_function: Any,
+    *,
+    batch_size: int,
+    force_rebuild: bool,
+    max_retries: int,
+    sleep_fn: Callable[[float], None],
+    progress_fn: Callable[[str], None] | None,
+) -> int:
+    existing_names = {c.name for c in client.list_collections()}
+    if collection_name in existing_names:
+        existing_meta = client.get_collection(collection_name).metadata or {}
+        if force_rebuild or existing_meta.get("hnsw:space") != "cosine":
+            client.delete_collection(collection_name)
+
+    store = chroma_cls(
+        client=client,
+        collection_name=collection_name,
+        embedding_function=embedding_function,
+        collection_metadata=COSINE_METADATA,
+    )
+
+    present_ids = set(store._collection.get(include=[])["ids"])
+    pending = [
+        (doc_id, doc) for doc_id, doc in zip(ids, docs, strict=True) if doc_id not in present_ids
+    ]
+
+    if not pending:
+        if progress_fn is not None:
+            progress_fn(f"[chroma] {collection_name}: ya indexada ({len(present_ids)}/{len(ids)}).")
+        return len(present_ids)
+
+    if progress_fn is not None and present_ids:
+        progress_fn(
+            f"[chroma] {collection_name}: reanudando ({len(present_ids)} existentes, "
+            f"{len(pending)} pendientes)..."
+        )
+
+    indexed = len(present_ids)
+    step = max(1, batch_size)
+    for start in range(0, len(pending), step):
+        chunk = pending[start : start + step]
+        chunk_ids = [cid for cid, _ in chunk]
+        chunk_docs = [cdoc for _, cdoc in chunk]
+        _add_batch_with_retry(
+            store,
+            collection_name,
+            chunk_docs,
+            chunk_ids,
+            max_retries=max_retries,
+            sleep_fn=sleep_fn,
+            progress_fn=progress_fn,
+        )
+        indexed += len(chunk)
+        if progress_fn is not None:
+            progress_fn(f"[chroma] {collection_name}: {indexed}/{len(ids)} documentos indexados.")
+
+    return int(store._collection.count())
 
 
 def build_poi_embedding_text(poi: PoiRecord) -> str:
@@ -85,44 +210,55 @@ def rebuild_chroma_collections(
     kb_chunks: list[KbChunk],
     poi_records: list[PoiRecord],
     embedding_function: Any,
+    *,
+    batch_size: int = 20,
+    force_rebuild: bool = False,
+    max_retries: int = 5,
+    sleep_fn: Callable[[float], None] = time.sleep,
+    progress_fn: Callable[[str], None] | None = None,
 ) -> dict[str, int]:
-    """Idempotently rebuild both cosine-metric Chroma collections."""
+    """Build or resume both cosine-metric Chroma collections with 429 rate-limit retries.
+
+    By default (`force_rebuild=False`), document IDs already persisted on disk are skipped so
+    Free Tier Gemini RPM caps (e.g., 100 embed items/min) never discard completed batches.
+    """
     import chromadb
     from langchain_chroma import Chroma
 
     persist_dir.mkdir(parents=True, exist_ok=True)
     client = chromadb.PersistentClient(path=str(persist_dir))
 
-    for name in (NORMATIVA_COLLECTION, LUGARES_COLLECTION):
-        existing = [c.name for c in client.list_collections()]
-        if name in existing:
-            client.delete_collection(name)
-
-    norm_store = Chroma(
-        client=client,
-        collection_name=NORMATIVA_COLLECTION,
-        embedding_function=embedding_function,
-        collection_metadata=COSINE_METADATA,
-    )
     kb_ids, kb_docs = build_kb_documents(kb_chunks)
-    norm_store.add_documents(documents=kb_docs, ids=kb_ids)
-
-    poi_store = Chroma(
-        client=client,
-        collection_name=LUGARES_COLLECTION,
-        embedding_function=embedding_function,
-        collection_metadata=COSINE_METADATA,
+    norm_count = _sync_collection(
+        client,
+        Chroma,
+        NORMATIVA_COLLECTION,
+        kb_ids,
+        kb_docs,
+        embedding_function,
+        batch_size=batch_size,
+        force_rebuild=force_rebuild,
+        max_retries=max_retries,
+        sleep_fn=sleep_fn,
+        progress_fn=progress_fn,
     )
+
     poi_ids, poi_docs = build_poi_documents(poi_records)
-    # Batch adds to respect API rate limits cleanly
-    batch_size = 30
-    for start in range(0, len(poi_docs), batch_size):
-        poi_store.add_documents(
-            documents=poi_docs[start : start + batch_size],
-            ids=poi_ids[start : start + batch_size],
-        )
+    poi_count = _sync_collection(
+        client,
+        Chroma,
+        LUGARES_COLLECTION,
+        poi_ids,
+        poi_docs,
+        embedding_function,
+        batch_size=batch_size,
+        force_rebuild=force_rebuild,
+        max_retries=max_retries,
+        sleep_fn=sleep_fn,
+        progress_fn=progress_fn,
+    )
 
     return {
-        NORMATIVA_COLLECTION: len(kb_docs),
-        LUGARES_COLLECTION: len(poi_docs),
+        NORMATIVA_COLLECTION: norm_count,
+        LUGARES_COLLECTION: poi_count,
     }

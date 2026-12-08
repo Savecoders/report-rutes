@@ -183,3 +183,115 @@ def test_precomputed_artifacts_exist_and_are_valid() -> None:
     assert data["dist_wheelchair"].shape == (48, 48)
     assert data["time_wheelchair"].shape == (48, 48)
     assert len(data["poi_ids"]) == 48
+
+
+class _FakeEmbeddings:
+    """Deterministic local embedding double with optional scripted 429 failures."""
+
+    def __init__(self, fail_once_error: Exception | None = None, fail_always: Exception | None = None) -> None:
+        self.calls: list[list[str]] = []
+        self._fail_once = fail_once_error
+        self._fail_always = fail_always
+
+    def embed_documents(self, texts: list[str]) -> list[list[float]]:
+        if self._fail_always is not None:
+            raise self._fail_always
+        if self._fail_once is not None and len(self.calls) == 1:
+            err = self._fail_once
+            self._fail_once = None
+            raise err
+        self.calls.append(list(texts))
+        return [[float(len(t) % 7 + 1), 0.5, 0.25] for t in texts]
+
+    def embed_query(self, text: str) -> list[float]:
+        return [float(len(text) % 7 + 1), 0.5, 0.25]
+
+
+def test_parse_retry_delay_seconds_extracts_gemini_429_delays() -> None:
+    from ruta_patrimonial.ingestion.chroma_builder import parse_retry_delay_seconds
+
+    msg1 = "429 RESOURCE_EXHAUSTED ... Please retry in 52.015222236s."
+    assert parse_retry_delay_seconds(RuntimeError(msg1)) == 55.0
+
+    msg2 = "429 RESOURCE_EXHAUSTED ... 'retryDelay': '18s'"
+    assert parse_retry_delay_seconds(RuntimeError(msg2)) == 20.0
+
+    assert parse_retry_delay_seconds(RuntimeError("429 without hint"), default_s=62.0) == 62.0
+
+
+def test_chroma_builder_resumes_existing_ids_and_supports_force_rebuild(tmp_path: Path) -> None:
+    from ruta_patrimonial.ingestion.chroma_builder import rebuild_chroma_collections
+
+    settings = get_settings()
+    kb = chunk_knowledge_base(settings.kb_dir)[:2]
+    pois = load_enriched_catalog(settings.fichas_path)[:4]
+
+    emb1 = _FakeEmbeddings()
+    counts1 = rebuild_chroma_collections(
+        tmp_path / "chroma", kb, pois[:2], emb1, batch_size=2, sleep_fn=lambda _: None
+    )
+    assert counts1 == {"normativa": 2, "lugares": 2}
+    embedded_first = sum(len(c) for c in emb1.calls)
+    assert embedded_first == 4
+
+    # Resume with 2 additional POIs -> embeds ONLY the 2 missing POIs, skipping existing 4
+    emb2 = _FakeEmbeddings()
+    counts2 = rebuild_chroma_collections(
+        tmp_path / "chroma", kb, pois, emb2, batch_size=2, sleep_fn=lambda _: None
+    )
+    assert counts2 == {"normativa": 2, "lugares": 4}
+    assert sum(len(c) for c in emb2.calls) == 2
+
+    # force_rebuild=True re-embeds all 6 documents
+    emb3 = _FakeEmbeddings()
+    counts3 = rebuild_chroma_collections(
+        tmp_path / "chroma",
+        kb,
+        pois,
+        emb3,
+        batch_size=2,
+        force_rebuild=True,
+        sleep_fn=lambda _: None,
+    )
+    assert counts3 == {"normativa": 2, "lugares": 4}
+    assert sum(len(c) for c in emb3.calls) == 6
+
+
+def test_chroma_builder_retries_on_429_and_fails_fast_on_zero_quota(tmp_path: Path) -> None:
+    import pytest
+
+    from ruta_patrimonial.ingestion.chroma_builder import rebuild_chroma_collections
+
+    settings = get_settings()
+    kb = chunk_knowledge_base(settings.kb_dir)[:1]
+    pois = load_enriched_catalog(settings.fichas_path)[:3]
+
+    slept: list[float] = []
+    err_429 = RuntimeError(
+        "429 RESOURCE_EXHAUSTED. Quota exceeded, limit: 100. Please retry in 12.4s."
+    )
+    emb = _FakeEmbeddings(fail_once_error=err_429)
+    counts = rebuild_chroma_collections(
+        tmp_path / "chroma_retry",
+        kb,
+        pois,
+        emb,
+        batch_size=2,
+        sleep_fn=slept.append,
+    )
+    assert counts == {"normativa": 1, "lugares": 3}
+    assert slept == [15.0]
+
+    slept_zero: list[float] = []
+    err_zero = RuntimeError("429 RESOURCE_EXHAUSTED. Quota exceeded, limit: 0, FreeTier.")
+    emb_zero = _FakeEmbeddings(fail_always=err_zero)
+    with pytest.raises(RuntimeError, match="limit: 0"):
+        rebuild_chroma_collections(
+            tmp_path / "chroma_zero",
+            kb,
+            pois[:1],
+            emb_zero,
+            batch_size=1,
+            sleep_fn=slept_zero.append,
+        )
+    assert slept_zero == []
