@@ -1,0 +1,28 @@
+# Secrets & environment
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# Node / Frontend
+node_modules/
+frontend/dist/
+frontend/.vite/
+
+# Local runtime & caches
+backend/data/chroma/
+backend/data/exports/
+backend/data/registro_itinerarios.txt
+backend/data/checkpoints.sqlite*
+*.log
+.DS_Store
