@@ -17,6 +17,38 @@ import type { GeoJsonExcludedProps } from "@/types/api";
 const QUITO_CENTER: [number, number] = [-0.220164, -78.512327];
 const DEFAULT_ZOOM = 15;
 
+function coordKey(lat: number, lon: number): string {
+  return `${lat.toFixed(5)},${lon.toFixed(5)}`;
+}
+
+function computeOverlapOffsets(
+  points: ReadonlyArray<{ lat: number; lon: number }>
+): Array<[number, number]> {
+  const groups = new Map<string, number[]>();
+  points.forEach((pt, idx) => {
+    const key = coordKey(pt.lat, pt.lon);
+    const list = groups.get(key);
+    if (list) list.push(idx);
+    else groups.set(key, [idx]);
+  });
+
+  const offsets: Array<[number, number]> = points.map(() => [0, 0]);
+  for (const indices of groups.values()) {
+    const n = indices.length;
+    if (n === 2) {
+      offsets[indices[0]] = [-18, 0];
+      offsets[indices[1]] = [18, 0];
+    } else if (n > 2) {
+      const radius = 20;
+      indices.forEach((ptIdx, k) => {
+        const angle = (2 * Math.PI * k) / n - Math.PI / 2;
+        offsets[ptIdx] = [Math.round(radius * Math.cos(angle)), Math.round(radius * Math.sin(angle))];
+      });
+    }
+  }
+  return offsets;
+}
+
 function createCircleIcon(
   label: string,
   bgCss: string,
@@ -42,8 +74,8 @@ function createCircleIcon(
     className: "",
     html: `<div class="${classes}" style="background:${bgCss}">${isStart ? startSymbol : escapeHtml(label)}</div>`,
     iconSize: [size, size],
-    iconAnchor: [size / 2, size / 2],
-    popupAnchor: [0, -size / 2],
+    iconAnchor: [size / 2 - dx, size / 2 - dy],
+    popupAnchor: [dx, dy - size / 2],
   });
 }
 
@@ -232,10 +264,13 @@ export function MapView() {
     const startOffset = markerOffsets[0];
 
     L.marker([itinerary.start_lat, itinerary.start_lon], {
-      icon: createCircleIcon("I", "var(--atlas-white)"),
+      icon: createCircleIcon("I", "var(--atlas-white)", false, false, startOffset),
       alt: `Inicio: ${itinerary.start_name}`,
       zIndexOffset: 900,
-        offset: [0, -21],
+    })
+      .bindTooltip("Inicio", {
+        direction: "top",
+        offset: [startOffset[0], startOffset[1] - 21],
         permanent: true,
         className: "atlas-start-tooltip",
       })
@@ -249,7 +284,7 @@ export function MapView() {
       const bgCss = stop.is_lunch ? "var(--color-amber-signal)" : "var(--atlas-route)";
       const orderStr = String(stop.order);
       const marker = L.marker([stop.lat, stop.lon], {
-        icon: createCircleIcon(orderStr, bgCss, stop.is_lunch, false),
+        icon: createCircleIcon(orderStr, bgCss, stop.is_lunch, false, stopOffset),
         alt: `Parada ${stop.order}: ${stop.name}`,
         zIndexOffset: stop.is_lunch ? 420 : 400 + stop.order,
       });
