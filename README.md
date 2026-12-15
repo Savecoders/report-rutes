@@ -2,9 +2,6 @@
 
 Asistente turístico web para el Centro Histórico de Quito que combina **LangChain 1.x + Google Gemini** como interfaz semántica con un **motor determinista de optimización de rutas (OPTW)** sobre el grafo peatonal real de OpenStreetMap (`8 362` intersecciones, `22 884` tramos). Responde normativa con citas exactas, recomienda atractivos reales del Geoportal de Quito, identifica placas patrimoniales por imagen, calcula el itinerario exacto de máximo interés respetando horarios/almuerzo/accesibilidad/lluvia, exporta el mapa interactivo en **Folium** y registra reservas validando los 8 datos obligatorios.
 
-> [!IMPORTANT]
-> **Datos fuente inmutables:** los archivos bajo `docs/` y `00_Lineamientos_Generales.md` no se modifican. Todos los artefactos derivados (catálogo enriquecido, matrices `48×48`, índices ChromaDB y mapas Folium) se generan bajo `backend/data/`.
-
 ---
 
 ## Equipo y empresa asignada
@@ -26,7 +23,7 @@ Asistente turístico web para el Centro Histórico de Quito que combina **LangCh
 
 ## Video del proyecto
 
-- **Link del Video:** 
+- **Link del Video:**  https://www.youtube.com/watch?v=TFcT5dnhVVQ
 
 ---
 
